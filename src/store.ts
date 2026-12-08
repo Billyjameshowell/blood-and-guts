@@ -1,20 +1,19 @@
 /** localStorage format (key 'bag_tracker_v1') is shared with every earlier version of the app.
- *  `history`, `variant`, and `SetLog.at` were added later; older builds ignore them. */
+ *  `history` and `SetLog.at` were added later; older builds ignore them.
+ *  `headerCollapsed` and `variant` (per-exercise swaps) are no longer read. */
 export type SetLog = { weight?: string; reps?: string; done?: boolean; at?: string };
 /** One logged set inside a past session. Null means that set was not done. */
 export type HistSet = { weight?: string; reps?: string };
 export type LastTime = { date: string; sets: (HistSet | null)[] };
-export type History = Record<string, LastTime>; // key: variant id
+export type History = Record<string, LastTime>; // key: exercise id
 export type AppState = {
   day: number;
-  logs: Record<string, SetLog>; // key from logKey(): this session's draft, including done sets
+  logs: Record<string, SetLog>; // key from setKey(): this session's draft, including done sets
   scrollY: number;
   resumeKey: string | null; // the next set to do, written on save
-  headerCollapsed: boolean;
   collapsed: Record<string, boolean>; // per-exercise override; missing = collapse when all sets done
   skipped: Record<string, boolean>; // exercises skipped today: count as complete for progress, never 'next'
-  history: History; // last finished session for each variant; survives Reset day
-  variant: Record<string, string>; // slot id → variant id last picked for that slot
+  history: History; // last finished session for each exercise; survives Reset day
 };
 
 const STORAGE_KEY = 'bag_tracker_v1';
@@ -27,13 +26,12 @@ const LOG_KEY_MIGRATIONS: Record<string, string> = {
   'd4-cardio__4': 'd4-glute__0',
 };
 
-/** DOM id and the default-variant log key. Swap variants get their own key so they don't share a draft. */
+/** DOM id and log key for a set. */
 export const setKey = (exId: string, idx: number) => `${exId}__${idx}`;
-export const logKey = (slotId: string, idx: number, variantId = slotId) =>
-  variantId === slotId ? setKey(slotId, idx) : `${slotId}__${variantId}__${idx}`;
 
 const text = (v: unknown) => (typeof v === 'string' && v !== 'NaN' ? v : undefined);
 const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isSetKey = (k: string) => { const parts = k.split('__'); return parts.length === 2 && !!parts[0] && /^\d+$/.test(parts[1]); };
 
 export function todayISO(d = new Date()) {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -60,22 +58,13 @@ function loadHistory(raw: unknown): History {
   return out;
 }
 
-function loadVariant(raw: unknown): Record<string, string> {
-  if (!raw || typeof raw !== 'object') return {};
-  const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(raw)) if (typeof v === 'string' && v) out[k] = v;
-  return out;
-}
-
 export function load(): AppState {
-  const fallback: AppState = {
-    day: 1, logs: {}, scrollY: 0, resumeKey: null, headerCollapsed: false, collapsed: {}, skipped: {}, history: {}, variant: {},
-  };
+  const fallback: AppState = { day: 1, logs: {}, scrollY: 0, resumeKey: null, collapsed: {}, skipped: {}, history: {} };
   try {
     const p = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     if (!p) return fallback;
     // Keep only the known fields of each set log (older builds stored UI flags, and the pre-React build
-    // could write reps/weight as the string 'NaN').
+    // could write reps/weight as the string 'NaN'). Swap logs (three-part keys) are dropped.
     const logs: Record<string, SetLog> = {};
     for (const [k, v] of Object.entries<SetLog>(p.logs || {})) {
       const row: SetLog = { weight: text(v?.weight), reps: text(v?.reps) };
@@ -87,16 +76,15 @@ export function load(): AppState {
       if (logs[from] && !logs[to]) logs[to] = logs[from];
       delete logs[from];
     }
+    for (const key of Object.keys(logs)) if (!isSetKey(key)) delete logs[key];
     return {
       day: p.day || 1,
       logs,
       scrollY: typeof p.scrollY === 'number' ? p.scrollY : 0,
       resumeKey: p.resumeKey || null,
-      headerCollapsed: !!p.headerCollapsed,
       collapsed: p.collapsed && typeof p.collapsed === 'object' ? p.collapsed : {},
       skipped: p.skipped && typeof p.skipped === 'object' ? p.skipped : {},
       history: loadHistory(p.history),
-      variant: loadVariant(p.variant),
     };
   } catch {
     return fallback;

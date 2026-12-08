@@ -3,7 +3,7 @@
 import { webkit, chromium, devices } from 'playwright';
 
 const url = process.argv[2] ?? 'http://localhost:4173/';
-const seed = { day: 1, logs: {}, scrollY: 0, resumeKey: null, headerCollapsed: true, collapsed: {} };
+const seed = { day: 1, logs: {}, scrollY: 0, resumeKey: null, collapsed: {} };
 let failed = 0;
 
 for (const [name, browser, device, opts] of [['webkit-iphone13', webkit, devices['iPhone 13'], {}], ['chrome', chromium, devices['Pixel 7'], { channel: 'chrome' }]]) {
@@ -64,7 +64,7 @@ for (const [name, browser, device, opts] of [['webkit-iphone13', webkit, devices
   failed += !ok5;
   console.log(`${ok5 ? 'PASS' : 'FAIL'} ${name}: edit reps only: '${logged}' → '${edited}'`);
   // Skipping counts the exercise's sets toward progress; unskip removes them.
-  const count = () => p.textContent('header button span.tabular-nums');
+  const count = () => p.textContent('header span.tabular-nums');
   const before = await count();
   await p.tap('#card-d1-conc button:text-is("Skip exercise")');
   const skipped = await count();

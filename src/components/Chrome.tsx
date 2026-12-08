@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Drawer } from 'vaul';
-import { DAYS, type Exercise } from '../program';
-import { getLog, isTimed, type Logs } from '../training';
+import { DAYS } from '../program';
 import { beep, vibrate, type Rest } from '../device';
-import { Thumb } from './ExerciseCard';
 
 export function Ring({ pct, size, stroke, color }: { pct: number; size: number; stroke: number; color: string }) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
@@ -20,7 +17,7 @@ export function Ring({ pct, size, stroke, color }: { pct: number; size: number; 
 export function DayNav({ day, pctFor, onSelect }: { day: number; pctFor: (id: number) => number; onSelect: (id: number) => void }) {
   return (
     <nav aria-label="Workout days"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-bg/95 px-2 pt-1.5 pb-[max(6px,env(safe-area-inset-bottom))] backdrop-blur">
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-bg px-2 pt-1.5 pb-[max(6px,env(safe-area-inset-bottom))]">
       {DAYS.map(d => (
         <button key={d.id} type="button" onClick={() => onSelect(d.id)} aria-current={d.id === day ? 'page' : undefined}
           className={`flex min-h-13 flex-col items-center justify-center gap-0.5 text-xs font-bold ${d.id === day ? 'text-ink' : 'text-muted'}`}>
@@ -92,38 +89,5 @@ export function NextButton({ targetId, label, raised, onGo }: { targetId: string
         </motion.button>
       )}
     </AnimatePresence>
-  );
-}
-
-export function ExerciseDetails({ ex, variantId, logs, onClose }: { ex: Exercise | null; variantId: string; logs: Logs; onClose: () => void }) {
-  return (
-    <Drawer.Root open={!!ex} onOpenChange={open => !open && onClose()}>
-      <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-40 bg-black/60" />
-        <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[90dvh] max-w-xl overflow-y-auto rounded-t-3xl border border-line bg-surface px-4 pt-2 pb-[max(20px,env(safe-area-inset-bottom))] outline-none">
-          <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line" />
-          {ex && (
-            <>
-              <div className="flex items-start gap-3">
-                <Drawer.Title className="flex-1 text-xl font-bold">{ex.name}</Drawer.Title>
-                <Drawer.Close className="-mt-1 h-11 rounded-xl border border-line px-4 text-sm font-bold active:scale-95">Close</Drawer.Close>
-              </div>
-              <Drawer.Description className="mt-1 text-sm text-muted">
-                {[ex.startHint, ex.weak && 'Closest available demo'].filter(Boolean).join(' · ')}
-              </Drawer.Description>
-              <Thumb ex={ex} className="mt-3 aspect-square w-full rounded-2xl !object-contain" />
-              <ol className="mt-3 space-y-1 text-sm">
-                {ex.sets.map((s, i) => (
-                  <li key={i} className="flex justify-between border-b border-line/60 py-1.5">
-                    <span className={s.kind === 'wu' ? 'text-wu' : 'text-accent'}>{isTimed(s) ? 'Cardio' : s.kind === 'wu' ? 'Warm-up' : 'Working'}</span>
-                    <span className="text-muted">{s.reps}{s.note && !isTimed(s) ? ` · ${s.note}` : ''}{getLog(logs, ex.id, i, variantId).done ? ' ✓' : ''}</span>
-                  </li>
-                ))}
-              </ol>
-            </>
-          )}
-        </Drawer.Content>
-      </Drawer.Portal>
-    </Drawer.Root>
   );
 }
