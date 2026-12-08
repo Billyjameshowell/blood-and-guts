@@ -1,4 +1,5 @@
-// Blood & Guts (Dorian Yates) program. exerciseId = ExerciseDB media id (see EXERCISEDB_MATCHES.md).
+// Blood & Guts (Dorian Yates). Program notes: https://zajachealthandfitnessblog.wordpress.com/2013/04/14/7/
+// exerciseId = ExerciseDB media id (see EXERCISEDB_MATCHES.md). GIFs: https://oss.exercisedb.dev/docs (non-commercial).
 export type SetDef = { kind: 'wu' | 'work'; reps: string; note?: string; mode?: 'timed' };
 export type Exercise = {
   id: string;

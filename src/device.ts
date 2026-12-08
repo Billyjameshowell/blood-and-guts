@@ -32,26 +32,19 @@ export function useRestTimer() {
   return { rest, start, add, stop };
 }
 
-/** Keep the screen awake during a workout (on by default, re-acquired when the app returns). */
+/** Keep the screen awake during a workout. Re-acquired when the app returns to the foreground. */
 export function useWakeLock() {
-  const [wanted, setWanted] = useState(true);
-  const [active, setActive] = useState(false);
   useEffect(() => {
-    if (!wanted || !('wakeLock' in navigator)) return;
+    if (!('wakeLock' in navigator)) return;
     let lock: WakeLockSentinel | null = null;
     const acquire = async () => {
-      try {
-        lock = await navigator.wakeLock.request('screen');
-        setActive(true);
-        lock.addEventListener('release', () => setActive(false));
-      } catch { setActive(false); }
+      try { lock = await navigator.wakeLock.request('screen'); } catch { /* denied or unsupported */ }
     };
     const onVisible = () => { if (document.visibilityState === 'visible') void acquire(); };
     void acquire();
     document.addEventListener('visibilitychange', onVisible);
     return () => { document.removeEventListener('visibilitychange', onVisible); void lock?.release(); };
-  }, [wanted]);
-  return { active: wanted && active, toggle: () => setWanted(w => !w) };
+  }, []);
 }
 
 /**

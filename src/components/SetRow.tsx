@@ -85,7 +85,6 @@ export function SetRow({ set, label, value, hint, prior, barbell, weightStep, do
 
   const shownWeight = value.weight || hint.weight;
   const plates = !timed && barbell ? platesPerSide(shownWeight) : '';
-  const warmupNote = !done && hint.fromWarmup;
   return (
     <div className={`rounded-2xl border p-3 ${isNext ? 'border-accent-2 bg-accent-2/5 shadow-[0_0_0_1px_var(--color-accent-2)]' : 'border-line bg-surface-2'}`}>
       {head}
@@ -105,13 +104,7 @@ export function SetRow({ set, label, value, hint, prior, barbell, weightStep, do
             <Stepper label="reps" value={value.reps} placeholder={hint.reps || set.reps}
               start={parseFloat(hint.reps) || repFloor(set.reps)} step={1} onChange={v => onChange('reps', v)} />
           </div>
-          {(warmupNote || plates) && (
-            <p className="mt-1.5 text-xs text-muted">
-              {warmupNote && <>Suggested <strong className="text-accent-2">{warmupNote.weight} lb</strong> from warm-up {warmupNote.from}</>}
-              {warmupNote && plates && ' · '}
-              {plates}
-            </p>
-          )}
+          {plates && <p className="mt-1.5 text-xs text-muted">{plates}</p>}
         </>
       )}
       {editing ? (
